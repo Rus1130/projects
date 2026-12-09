@@ -320,12 +320,13 @@
             loseTitle: "Next time!",
             loseText: "The word was {word}.",
 
-            shareText: ""
+            shareText: "",
         },
         {
             word: "WUG",
             chance: 0.1,
             special: true,
+            headerColor: "6fd1f7",
 
             winTitle: [
                 "WUG",
@@ -356,11 +357,25 @@
             loseTitle: "Tricked",
             loseText: "See I actually tricked you. {word} is not a real word.",
 
-            shareText: "Super special. Tricked."
+            shareText: "Super special. Tricked.",
+            headerColor: null
         },
         {
             word: "NOM",
-            chance: 1,
+            chance: 0.5,
+            special: true,
+
+            winText: "hEY! Giv me the word back. i was going to eat it.:(",
+
+            loseTitle: "nomm",
+            loseText: "I got hungry so i eated the word. sorgy",
+
+            shareText: "mmm nommy",
+            headerColor: null
+        },
+        {
+            word: "YUM",
+            chance: 0.5,
             special: true,
 
             winText: "hEY! Giv me the word back. i was going to eat it.:(",
@@ -368,7 +383,8 @@
             loseTitle: "yumm",
             loseText: "I got hungry so i eated the word. sorgy",
 
-            shareText: "mmm yummy"
+            shareText: "mmm yummy",
+            headerColor: null
         },
         { 
             word: "123",
@@ -381,12 +397,18 @@
                 "Still confused"
             ],
             winText: "It was a number",
+            headerColor: "123123",
 
             loseTitle: "It was 123",
             loseText: "123",
             shareText: "123"
         }
     ];
+
+
+    function getRandomHeaderColor() {
+        return `hsl(${Math.floor(Math.random() * 360)}, 70%, 45%)`;
+    }
 
     // Validate word configuration.
     const totalChance = WORDS.reduce(
@@ -846,6 +868,12 @@
     // Initialize game.
     function initialize() {
         game = loadGame();
+        const headerColor = getWordConfig().headerColor;
+
+        document.querySelector("h1").style.color =
+            headerColor === null
+                ? getRandomHeaderColor()
+                : headerColor;
         currentGuess = "";
 
         dayDisplay.textContent =
