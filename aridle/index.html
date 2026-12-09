@@ -298,10 +298,19 @@
 </body>
 <script>
     // Game configuration
-    const WORD = "ARI";
+    let WORD = "ARI";
+    let SPECIAL = Math.random() < 0.05
     const WORD_LENGTH = 3;
     const MAX_GUESSES = 4;
     const STORAGE_KEY = "aridle";
+
+    if (SPECIAL) {
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+        WORD = Array.from({ length: WORD_LENGTH }, () =>
+            letters[Math.floor(Math.random() * letters.length)]
+        ).join("");
+    }
 
     // Elements
     const board = document.getElementById("board");
@@ -490,8 +499,8 @@
         title.textContent = won ? gameEndText : "Next time!";
 
         description.textContent = won
-            ? `You guessed ARI in ${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}.`
-            : "The word was ARI.";
+            ? `You guessed ${WORD} in ${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}.`
+            : `The word was ${WORD}.${SPECIAL ? " See I actually tricked you. That is not a real word." : ""}`;
 
         message.textContent = "";
 
@@ -598,7 +607,7 @@
             ? `${game.guesses.length}/${MAX_GUESSES}`
             : `X/${MAX_GUESSES}`;
 
-        let output = `Aridle Day ${day} ${score}\n\n`;
+        let output = `Aridle Day ${day} ${score}\n${SPECIAL ? "Super special. They got tricked." : ""}\n`;
 
         game.guesses.forEach(guess => {
             const results = evaluateGuess(guess);
