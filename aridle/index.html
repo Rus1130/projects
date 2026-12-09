@@ -440,17 +440,15 @@
         }
     });
 
-    const DETERMINISTIC = false;
+    const DETERMINISTIC = true;
 
-    // Select a word using its percentage chance.
     function selectWord() {
         let roll = Math.random() * 100;
 
-        if(DETERMINISTIC) {
-            let date = new Date();
-            let seed = date.getDay() + date.getMonth() + date.getFullYear();
-            roll = mulberry32(seed)();
-        }
+        let date = new Date();
+        let seed = date.getDay() + date.getMonth() + date.getFullYear();
+        let mull = mulberry32(seed);
+        roll = mull();
 
         let cumulative = 0;
 
@@ -463,7 +461,7 @@
                 const word = selected.word || Array.from(
                     { length: WORD_LENGTH },
                     () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[
-                        Math.floor(Math.random() * 26)
+                        Math.floor(mull() * 26)
                     ]
                 ).join("");
 
