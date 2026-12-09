@@ -441,15 +441,13 @@
         }
     });
 
-    const DETERMINISTIC = true;
-
     function selectWord() {
         let roll = Math.random() * 100;
 
-        let date = new Date();
-        let seed = date.getDay() + date.getMonth() + date.getFullYear();
-        let mull = mulberry32(seed);
-        roll = mull();
+        // let date = new Date();
+        // let seed = date.getDay() + date.getMonth() + date.getFullYear();
+        // let mull = mulberry32(seed);
+        // roll = mull();
 
         let cumulative = 0;
 
@@ -462,7 +460,7 @@
                 const word = selected.word || Array.from(
                     { length: WORD_LENGTH },
                     () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[
-                        Math.floor(mull() * 26)
+                        Math.floor(Math.random() * 26)
                     ]
                 ).join("");
 
