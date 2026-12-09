@@ -298,18 +298,144 @@
 </body>
 <script>
     // Game configuration
-    let WORD = "ARI";
-    let SPECIAL = Math.random() < 0.05
     const WORD_LENGTH = 3;
     const MAX_GUESSES = 4;
     const STORAGE_KEY = "aridle";
 
-    if (SPECIAL) {
-        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const WORDS = [
+        {
+            word: "ARI",
+            chance: 95,
+            special: false,
 
-        WORD = Array.from({ length: WORD_LENGTH }, () =>
-            letters[Math.floor(Math.random() * letters.length)]
-        ).join("");
+            winTitle: [
+                "Genius!",
+                "Nice!",
+                "Bit tricky...",
+                "Close one!"
+            ],
+
+            winText: "You guessed {word} in {guesses} {guessWord}.",
+
+            loseTitle: "Next time!",
+            loseText: "The word was {word}.",
+
+            shareText: ""
+        },
+        {
+            word: "WUG",
+            chance: 0.1,
+            special: true,
+
+            winTitle: [
+                "WUG",
+                "WUG WUG",
+                "WUG WUG WUG",
+                "WUG WUG WUG WUG"
+            ],
+            winText: "WUG :D!!",
+
+            loseTitle: "WUG :(",    
+            loseText: "WUG :(",
+
+            shareText: "WUG"
+        },
+        {
+            word: null,
+            chance: 3,
+            special: false,
+
+            winTitle: [
+                "Who told you",
+                "Still how",
+                "Its random letters how",
+                "almost got you"
+            ],
+            winText: "How did you do this",
+
+            loseTitle: "Tricked",
+            loseText: "See I actually tricked you. {word} is not a real word.",
+
+            shareText: "Super special. Tricked."
+        },
+        {
+            word: "NOM",
+            chance: 1,
+            special: true,
+
+            winText: "hEY! Giv me the word back. i was going to eat it.:(",
+
+            loseTitle: "yumm",
+            loseText: "I got hungry so i eated the word. sorgy",
+
+            shareText: "mmm yummy"
+        },
+        { 
+            word: "123",
+            chance: 0.9,
+            special: false,
+            winTitle: [
+                "Not possible",
+                "Still not possible",
+                "How did you even win",
+                "Still confused"
+            ],
+            winText: "It was a number",
+
+            loseTitle: "It was 123",
+            loseText: "123",
+            shareText: "123"
+        }
+    ];
+
+    // Validate word configuration.
+    const totalChance = WORDS.reduce(
+        (total, entry) => total + entry.chance,
+        0
+    );
+
+    if (Math.abs(totalChance - 100) > 0.0001) {
+        throw new Error("Word probabilities must add up to 100.");
+    }
+
+    WORDS.forEach(entry => {
+        if (
+            entry.word !== null &&
+            entry.word.length !== WORD_LENGTH
+        ) {
+            throw new Error(
+                `Word "${entry.word}" must be ${WORD_LENGTH} letters long.`
+            );
+        }
+    });
+
+    // Select a word using its percentage chance.
+    function selectWord() {
+        const roll = Math.random() * 100;
+        let cumulative = 0;
+
+        for (let i = 0; i < WORDS.length; i++) {
+            cumulative += WORDS[i].chance;
+
+            if (roll < cumulative) {
+                const selected = WORDS[i];
+
+                const word = selected.word || Array.from(
+                    { length: WORD_LENGTH },
+                    () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[
+                        Math.floor(Math.random() * 26)
+                    ]
+                ).join("");
+
+                return {
+                    word: word.toUpperCase(),
+                    wordIndex: i
+                };
+
+            }
+        }
+
+        throw new Error("Unable to select a word.");
     }
 
     // Elements
@@ -343,15 +469,24 @@
         return Math.floor((today - start) / 86400000) + 1;
     }
 
+    // Get the selected word's configuration.
+    function getWordConfig() {
+        return WORDS[game.wordIndex];
+    }
+
     // Load saved progress.
     function loadGame() {
         const saved = localStorage.getItem(STORAGE_KEY);
         const today = getDate();
 
         if (!saved) {
+            const selected = selectWord();
+
             return {
                 startDate: today,
                 date: today,
+                word: selected.word,
+                wordIndex: selected.wordIndex,
                 guesses: [],
                 finished: false,
                 won: false
@@ -361,7 +496,24 @@
         const data = JSON.parse(saved);
 
         if (data.date !== today) {
+            const selected = selectWord();
+
             data.date = today;
+            data.word = selected.word;
+            data.wordIndex = selected.wordIndex;
+            data.guesses = [];
+            data.finished = false;
+            data.won = false;
+        } else if (
+            !data.word ||
+            !Number.isInteger(data.wordIndex) ||
+            !WORDS[data.wordIndex]
+        ) {
+            // Migrate older saves that did not store the answer.
+            const selected = selectWord();
+
+            data.word = selected.word;
+            data.wordIndex = selected.wordIndex;
             data.guesses = [];
             data.finished = false;
             data.won = false;
@@ -410,11 +562,11 @@
     // Compare a guess against the answer.
     function evaluateGuess(guess) {
         const result = Array(WORD_LENGTH).fill("absent");
-        const remaining = WORD.split("");
+        const remaining = game.word.split("");
 
         // First pass: correct positions.
         for (let i = 0; i < WORD_LENGTH; i++) {
-            if (guess[i] === WORD[i]) {
+            if (guess[i] === game.word[i]) {
                 result[i] = "correct";
                 remaining[i] = null;
             }
@@ -475,6 +627,18 @@
         });
     }
 
+    // Replace placeholders in custom text.
+    function formatText(text) {
+        return text
+            .replaceAll("{word}", game.word)
+            .replaceAll("{guesses}", game.guesses.length)
+            .replaceAll(
+                "{guessWord}",
+                game.guesses.length === 1 ? "guess" : "guesses"
+            )
+            .replaceAll("{day}", getDayNumber(game.startDate));
+    }
+
     // Display game completion.
     function finishGame(won) {
         game.finished = true;
@@ -484,23 +648,27 @@
         const title = document.getElementById("result-title");
         const description = document.getElementById("result-description");
 
+        const settings = getWordConfig();
+
         result.style.display = "block";
 
-        let gameEndText = "";
+        if (won) {
+            const winTitle = settings.winTitle;
 
-        switch(game.guesses.length){
-            case 1: gameEndText = "Genius!"; break;
-            case 2: gameEndText = "Nice!"; break;
-            case 3: gameEndText = "Bit tricky..."; break;
-            case 4: gameEndText = "Close one!"; break;
-            default: gameEndText = "How the fuck did you do that"; break;
+            title.textContent = Array.isArray(winTitle)
+                ? winTitle[
+                    Math.min(
+                        game.guesses.length - 1,
+                        winTitle.length - 1
+                    )
+                ]
+                : winTitle;
+
+            description.textContent = formatText(settings.winText);
+        } else {
+            title.textContent = settings.loseTitle;
+            description.textContent = formatText(settings.loseText);
         }
-
-        title.textContent = won ? gameEndText : "Next time!";
-
-        description.textContent = won
-            ? `You guessed ${WORD} in ${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}.`
-            : `The word was ${WORD}.${SPECIAL ? " See I actually tricked you. That is not a real word." : ""}`;
 
         message.textContent = "";
 
@@ -538,7 +706,7 @@
 
         saveGame();
 
-        if (guess === WORD) {
+        if (guess === game.word) {
             finishGame(true);
         } else if (game.guesses.length >= MAX_GUESSES) {
             finishGame(false);
@@ -602,12 +770,19 @@
     // Generate the shareable result.
     function createShareText() {
         const day = getDayNumber(game.startDate);
+        const settings = getWordConfig();
 
         const score = game.won
             ? `${game.guesses.length}/${MAX_GUESSES}`
             : `X/${MAX_GUESSES}`;
 
-        let output = `Aridle Day ${day} ${score}\n${SPECIAL ? "Super special. They got tricked." : ""}\n`;
+        let output = `Aridle #${day} ${score}\n`;
+
+        if (settings.shareText) {
+            output += formatText(settings.shareText) + "\n";
+        }
+
+        output += "\n";
 
         game.guesses.forEach(guess => {
             const results = evaluateGuess(guess);
@@ -624,7 +799,7 @@
         return output;
     }
 
-    // Share the result.
+    // Copy the result to the clipboard.
     async function shareGame() {
         const text = createShareText();
 
