@@ -477,7 +477,17 @@
 
         result.style.display = "block";
 
-        title.textContent = won ? "Genius!" : "Game over!";
+        let gameEndText = "";
+
+        switch(game.guesses.length){
+            case 1: gameEndText = "Genius!"; break;
+            case 2: gameEndText = "Nice!"; break;
+            case 3: gameEndText = "Bit tricky..."; break;
+            case 4: gameEndText = "Close one!"; break;
+            default: gameEndText = "How the fuck did you do that"; break;
+        }
+
+        title.textContent = won ? gameEndText : "Next time!";
 
         description.textContent = won
             ? `You guessed ARI in ${game.guesses.length} ${game.guesses.length === 1 ? "guess" : "guesses"}.`
@@ -588,7 +598,7 @@
             ? `${game.guesses.length}/${MAX_GUESSES}`
             : `X/${MAX_GUESSES}`;
 
-        let output = `Aridle #${day} ${score}\n\n`;
+        let output = `Aridle Day ${day} ${score}\n\n`;
 
         game.guesses.forEach(guess => {
             const results = evaluateGuess(guess);
