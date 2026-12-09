@@ -446,9 +446,11 @@
     function selectWord() {
         let roll = Math.random() * 100;
 
-        if(DETERMINISTIC) roll = mulberry32(new Date().getDay())();
-
-        console.log(roll)
+        if(DETERMINISTIC) {
+            let date = new Date();
+            let seed = date.getDay() + date.getMonth() + date.getFullYear();
+            roll = mulberry32(seed)();
+        }
 
         let cumulative = 0;
 
