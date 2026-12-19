@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+
+
+<html lang="en-uk">
+
+<head>
+    </head>
+
+<body>
+    <span class="srcLinkCategoryHeader">
+        chinese langs uwu
+        </span>
+    <div>
+        <a class="srcLinkTitle" href="https://www.dong-chinese.com/wiki" rel="noreferrer" target="_blank" class="external">
+            Chinese Character Wiki
+            </a>
+        <span class="srcLinkInfo">
+            Chinese Character Wiki is a free and open source dictionary for hundreds of Chinese characters, including their stroke orders, pronunciations, definitions, examples, origins, etymologies, and component breakdowns.
+            </span> 
+        </div>
+    <div>
+        <a class="srcLinkTitle" href="https://www.dong-chinese.com/wiki" rel="noreferrer" target="_blank" class="external">
+            Chinese Character Wiki
+            </a>
+        <span class="srcLinkInfo">
+            Chinese Character Wiki is a free and open source dictionary for hundreds of Chinese characters, including their stroke orders, pronunciations, definitions, examples, origins, etymologies, and component breakdowns.
+            </span> 
+        </div>
+    <br>
+    <!-- start input thjiongy -->
+    <h1>yoink word translations thruy wiktioanry</h1>
+    <input type="text" id="origin" class="lang" value="en" placeholder="input lang code">
+    <input type="text" id="target" class="lang" value="ru,uk" placeholder="output lang code(s)">
+    <input type="text" id="word" class="search-query" value="cat" placeholder="word to translate">
+    <button class="btn btn-primary" id="translate">translate</button>
+    <div id="result" class="hide">
+        <h2>Results</h2>
+        <ul></ul>
+        </div>
+    <!--
+    <input id="englishInput" type="text" placeholder="type english word ngeehihihahaa">
+    <button id="translateButton" type="button">
+        translate !!
+        </button>
+    <button id="yoinkButton" type="button" onclick="createWiktionaryLink()">
+        yoink wiktionary link
+        </button>
+        -->
+    </body>
+
+<script type="text/javascript">
+
+    const translateButton = document.getElementById("translate");
+    const originElement = document.getElementById("origin");
+    const targetElement = document.getElementById("target");
+    const wordElement = document.getElementById("word");
+
+    async function getWiktionaryEntry(lang, word) {
+        const url = new URL(`https://${lang}.wiktionary.org/w/api.php`);
+
+        url.search = new URLSearchParams({
+            action: "query",
+            prop: "revisions",
+            rvprop: "content",
+            rvslots: "main",
+            titles: word,
+            format: "json",
+            origin: "*"
+        }); 
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const page = Object.values(data.query.pages)[0];
+
+        return page.missing
+            ? null
+            : page.revisions[0].slots.main["*"];
+    }
+
+    translateButton.addEventListener("click", async () => {
+        const inputLang = originElement.value.trim();
+        const langsToSearch = targetElement.value.split(",").map(x=>x.trim())
+        const w = wordElement.value.trim();
+
+        console.log(inputLang, langsToSearch, w)
+
+        const originalResults = await getWiktionaryEntry(inputLang, w);
+        console.log(originalResults)
+
+        // console.log(inputLang, w)
+
+        // const results = await getWiktionaryEntry(inputLang, w);
+        // console.log(inputLang);
+    });
+
+    // function show_result(data, language) {
+    //     $.each(data.query.pages, function(page_id, page) {
+    //         if (page.iwlinks === undefined) {
+    //             $("#result ul").append('no results');
+    //             return false;
+    //         }
+    //         $.each(page.iwlinks, function(ordinal, translatedWord) {
+    //             let interwikiReturnString = translatedWord['*'];
+    //             interwikiReturnString = interwikiReturnString.replace('Special:Search/', '').replace('_', ' ');
+    //             $("#result ul").append('<li>' + language + ': ' + interwikiReturnString + '</li>');
+    //         })
+    //     })
+    // }
+
+    // function extractIPA(wikitext, lang) {
+    //     return [...wikitext.matchAll(
+    //         /\{\{IPA\|([^|}]+)\|([^}]+)\}\}/g
+    //     )]
+    //     .filter(match => match[1] === lang)
+    //     .map(match => match[2]);
+    // }
+
+    // async function searchForIpa(word, lang) {
+    //     const data = await $.ajax({
+    //         url: `https://${lang}.wiktionary.org/w/api.php`,
+    //         data: {
+    //             action: 'query',
+    //             prop: 'revisions',
+    //             rvprop: 'content',
+    //             rvslots: 'main',
+    //             titles: word,
+    //             format: 'json',
+    //             origin: '*'
+    //         },
+    //         dataType: 'json'
+    //     });
+
+    //     const page = Object.values(data.query.pages)[0];
+
+    //     if (page.missing || !page.revisions) {
+    //         return [];
+    //     }
+
+    //     const text = page.revisions[0].slots.main['*'];
+
+    //     console.log(text)
+
+    //     return extractIPA(text, lang);
+    // }
+
+    // $('form').submit(translate);
+
+    // async function translate(event) {
+    //     event.preventDefault();
+
+    //     const translations = {};
+
+    //     const languages = $('#target').val().split(',').map(x => x.trim());
+
+    //     await Promise.all(languages.map(async language => {
+    //         const data = await $.ajax({
+    //             url: `https://${$('#origin').val()}.wiktionary.org/w/api.php`,
+    //             data: {
+    //                 action: 'query',
+    //                 prop: 'iwlinks',
+    //                 format: 'json',
+    //                 iwlimit: 30,
+    //                 iwprefix: language,
+    //                 titles: $('#word').val(),
+    //                 origin: '*'
+    //             },
+    //             dataType: 'json'
+    //         });
+
+    //         const wordsToSearchIpa = Object.values(data.query.pages)[0].iwlinks ?? [];
+
+    //         translations[language] = await Promise.all(
+    //             wordsToSearchIpa.map(async x => {
+    //                 const lang = x.prefix;
+    //                 const word = x['*']
+    //                     .replace('Special:Search/', '')
+    //                     .replaceAll('_', ' ');
+
+    //                 const ipa = await searchForIpa(word, lang);
+
+    //                 return {
+    //                     word,
+    //                     ipa
+    //                 };
+    //             })
+    //         );
+
+    //         show_result(data, language);
+    //     }));
+
+    //     console.log(translations);
+
+    //     return false;
+    // }
+</script>
+    </html>
+
+<style>
+:root {
+    --primary-text-colour: green;
+    --primary-header-size: larger;
+    --universal-indent: 50px;
+    }
+span.srcLinkInfo {
+    display: block;
+    color: var(--primary-text-colour);
+    margin-left: var(--universal-indent);
+    }
+.srcLinkCategoryHeader {
+    font-size: var(--primary-header-size);
+    }
+.srcLinkTitle:link {
+    color: blue;
+    }
+.srcLinkTitle:hover {
+    color: green;
+    }
+.srcLinkTitle:visited {
+    color: gold;
+    }
+
+    </style>
