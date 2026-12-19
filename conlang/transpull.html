@@ -30,8 +30,8 @@
     <!-- start input thjiongy -->
     <span id="userFeedback">0</span>
     <h1>yoink word translations thruy wiktioanry</h1>
-    <input type="text" id="target" class="lang" value="" placeholder="output lang code(s)">
-    <input type="text" id="word" class="search-query" value="" placeholder="english word to translate">
+    <input type="text" id="target" class="lang" value="es" placeholder="output lang code(s)">
+    <input type="text" id="word" class="search-query" value="word" placeholder="english word to translate">
     <button class="btn btn-primary" id="translate">translate</button>
     <div id="result" class="hide">
         <h2>Results</h2>
@@ -158,7 +158,27 @@
         return data.error ? null : data.parse.text;
     }
 
-    const IPARegex = new RegExp("<span class=\"IPA\".*?>(.*?)<", "g");
+    const IPAPatterns = [
+        '<span class="ipa".*?>(.*?)<',
+        '\\[([^\\[\\]<]*?)\\](?=\\s*<span class="ext-phonos")',
+        "<span class=\"API\" title=\"Prononciation API\">\\\\(.*?)\\\\</span>"
+    ];
+
+    const IPARegexes = IPAPatterns.map(p => new RegExp(p, "gi"));
+
+    function extractIPA(html) {
+        const found = IPARegexes.flatMap(re =>
+            [...html.matchAll(re)].map(m => m[1])
+        );
+
+        return [...new Set(
+            found
+                .map(s => s.replace(/<[^>]*>/g, "")      // drop any inner tags
+                        .replace(/^\[|\]$/g, "")      // drop outer [ ] so we don't get [[...]]
+                        .trim())
+                .filter(Boolean)
+        )];
+    }
 
     translateButton.addEventListener("click", async () => {
         clearTranslations();
@@ -206,12 +226,11 @@
         pages.forEach(x => {
             if (!x.page) return;
 
-            const matches = [...x.page.matchAll(IPARegex)]
-                .map(m => m[1])
-                .filter(s => s !== "");
+            const matches = extractIPA(x.page);
 
             if (matches.length) {
-                x.IPA = [...new Set(matches)].map(s => `[${s}]`)[0];
+                x.IPA = `[${matches[0]}]`;   // first match only, as before
+                // all of them: x.IPA = matches.map(s => `[${s}]`).join(" ");
             }
         });
 
