@@ -1,32 +1,29 @@
-<!DOCTYPE html>
+<style>
+    :root {
+        --primary-text-colour: green;
+        --primary-header-size: larger;
+        --universal-indent: 50px;
+    }
+    span.srcLinkInfo {
+        display: block;
+        color: var(--primary-text-colour);
+        margin-left: var(--universal-indent);
+    }
+    .srcLinkCategoryHeader {
+        font-size: var(--primary-header-size);
+    }
+    .srcLinkTitle:link {
+        color: blue;
+    }
+    .srcLinkTitle:hover {
+        color: green;
+    }
+    .srcLinkTitle:visited {
+        color: gold;
+    }
 
-
-<html lang="en-uk">
-
-<head>
-    </head>
-
+</style>
 <body>
-    <span class="srcLinkCategoryHeader">
-        chinese langs uwu
-        </span>
-    <div>
-        <a class="srcLinkTitle" href="https://www.dong-chinese.com/wiki" rel="noreferrer" target="_blank" class="external">
-            Chinese Character Wiki
-            </a>
-        <span class="srcLinkInfo">
-            Chinese Character Wiki is a free and open source dictionary for hundreds of Chinese characters, including their stroke orders, pronunciations, definitions, examples, origins, etymologies, and component breakdowns.
-            </span> 
-        </div>
-    <div>
-        <a class="srcLinkTitle" href="https://www.dong-chinese.com/wiki" rel="noreferrer" target="_blank" class="external">
-            Chinese Character Wiki
-            </a>
-        <span class="srcLinkInfo">
-            Chinese Character Wiki is a free and open source dictionary for hundreds of Chinese characters, including their stroke orders, pronunciations, definitions, examples, origins, etymologies, and component breakdowns.
-            </span> 
-        </div>
-    <br>
     <!-- start input thjiongy -->
     <span id="userFeedback">0</span>
     <h1>yoink word translations thruy wiktioanry</h1>
@@ -37,18 +34,8 @@
         <h2>Results</h2>
         <ul id="resultsList"></ul>
     </div>
-    <!--
-    <input id="englishInput" type="text" placeholder="type english word ngeehihihahaa">
-    <button id="translateButton" type="button">
-        translate !!
-        </button>
-    <button id="yoinkButton" type="button" onclick="createWiktionaryLink()">
-        yoink wiktionary link
-        </button>
-        -->
 </body>
-
-<script type="text/javascript">
+<script>
     const translateButton = document.getElementById("translate");
     const targetElement = document.getElementById("target");
     const wordElement = document.getElementById("word");
@@ -237,30 +224,3 @@
         userFeedbackElement.innerText = "Done"
     });
 </script>
-    </html>
-
-<style>
-:root {
-    --primary-text-colour: green;
-    --primary-header-size: larger;
-    --universal-indent: 50px;
-    }
-span.srcLinkInfo {
-    display: block;
-    color: var(--primary-text-colour);
-    margin-left: var(--universal-indent);
-    }
-.srcLinkCategoryHeader {
-    font-size: var(--primary-header-size);
-    }
-.srcLinkTitle:link {
-    color: blue;
-    }
-.srcLinkTitle:hover {
-    color: green;
-    }
-.srcLinkTitle:visited {
-    color: gold;
-    }
-
-    </style>
