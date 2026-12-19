@@ -146,9 +146,9 @@
     }
 
     const IPAPatterns = [
-        '<span class="ipa".*?>(.*?)<',
-        '\\[([^\\[\\]<]*?)\\](?=\\s*<span class="ext-phonos")',
-        "<span class=\"API\" title=\"Prononciation API\">\\\\(.*?)\\\\</span>"
+        '<span class="ipa".*?>(.*?)<', // default
+        '\\[([^\\[\\]<]*?)\\](?=\\s*<span class="ext-phonos")', // spanish
+        "<span class=\"API\" title=\"Prononciation API\">\\\\(.*?)\\\\</span>" // french
     ];
 
     const IPARegexes = IPAPatterns.map(p => new RegExp(p, "gi"));
