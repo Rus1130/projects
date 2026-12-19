@@ -158,7 +158,7 @@
         return data.error ? null : data.parse.text;
     }
 
-    const IPARegex = new RegExp("(?<!\\[)<span class=\"IPA\".*?>(.*?)<", "g");
+    const IPARegex = new RegExp("<span class=\"IPA\".*?>(.*?)<", "g");
 
     translateButton.addEventListener("click", async () => {
         clearTranslations();
