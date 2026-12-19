@@ -28,15 +28,15 @@
         </div>
     <br>
     <!-- start input thjiongy -->
+    <span id="userFeedback">0</span>
     <h1>yoink word translations thruy wiktioanry</h1>
-    <input type="text" id="origin" class="lang" value="en" placeholder="input lang code">
-    <input type="text" id="target" class="lang" value="ru,uk" placeholder="output lang code(s)">
-    <input type="text" id="word" class="search-query" value="cat" placeholder="word to translate">
+    <input type="text" id="target" class="lang" value="" placeholder="output lang code(s)">
+    <input type="text" id="word" class="search-query" value="" placeholder="english word to translate">
     <button class="btn btn-primary" id="translate">translate</button>
     <div id="result" class="hide">
         <h2>Results</h2>
-        <ul></ul>
-        </div>
+        <ul id="resultsList"></ul>
+    </div>
     <!--
     <input id="englishInput" type="text" placeholder="type english word ngeehihihahaa">
     <button id="translateButton" type="button">
@@ -46,17 +46,49 @@
         yoink wiktionary link
         </button>
         -->
-    </body>
+</body>
 
 <script type="text/javascript">
-
     const translateButton = document.getElementById("translate");
-    const originElement = document.getElementById("origin");
     const targetElement = document.getElementById("target");
     const wordElement = document.getElementById("word");
+    const resultsList = document.getElementById("resultsList")
+    let userFeedbackNumber = 0;
+    const userFeedbackElement = document.getElementById("userFeedback")
 
-    async function getWiktionaryEntry(lang, word) {
-        const url = new URL(`https://${lang}.wiktionary.org/w/api.php`);
+    function incrementUserFeedback(){
+        userFeedbackNumber++;
+        userFeedbackElement.innerText = userFeedbackNumber;
+    }
+
+    function resetUserFeedback(){
+        userFeedbackNumber = 0;
+        userFeedbackElement.innerText = userFeedbackNumber;
+    }
+
+    function addTranslations(array){
+        array.forEach(o => {
+            const li = document.createElement("li");
+            li.innerText = `${o.lang}: ${o.word}`
+            if(o.IPA != null) li.innerText += ` ${o.IPA}`
+            resultsList.appendChild(li);
+        })
+    }
+
+    function clearTranslations(){
+        resultsList.innerHTML = "";
+    }
+
+    
+    function stripCyrillicAccents(str) {
+        return str
+            .normalize("NFD")
+            .replace(/[\u0300\u0301]/g, "")   // grave and acute (stress marks)
+            .normalize("NFC");                // recompose й, ё, etc.
+    }
+
+    async function getWiktionaryEntry(word) {
+        const url = new URL(`https://en.wiktionary.org/w/api.php`);
 
         url.search = new URLSearchParams({
             action: "query",
@@ -78,121 +110,114 @@
             : page.revisions[0].slots.main["*"];
     }
 
+    async function getWiktionaryHTMLPage(lang, word) {
+        const langName = new Intl.DisplayNames([lang], { type: "language" })
+            .of(lang)
+            .toLowerCase();
+
+        const url = new URL(`https://${lang}.wiktionary.org/w/api.php`);
+
+        url.search = new URLSearchParams({
+            action: "parse",
+            page: word,
+            prop: "tocdata",
+            format: "json",
+            formatversion: "2",
+            redirects: "1",
+            origin: "*"
+        });
+
+        const sectionsData = await (await fetch(url)).json();
+        if (sectionsData.error) return null;
+
+        const sections = sectionsData.parse.tocdata?.sections ?? [];
+        const strip = s => s.replace(/<[^>]*>/g, "").trim().toLowerCase();
+
+        const target = sections.find(s =>
+            /^\d+$/.test(String(s.index)) &&        // skip template-generated "T-1" entries
+            strip(s.line).startsWith(langName)      // case-insensitive: "Русский" vs "русский"
+        );
+
+        if (!target) {
+            return null;
+        }
+
+        url.search = new URLSearchParams({
+            action: "parse",
+            page: word,
+            prop: "text",
+            section: target.index,
+            disableeditsection: "1",
+            format: "json",
+            formatversion: "2",
+            redirects: "1",
+            origin: "*"
+        });
+
+        const data = await (await fetch(url)).json();
+        return data.error ? null : data.parse.text;
+    }
+
+    const IPARegex = new RegExp("(?<!\\[)<span class=\"IPA\".*?>(.*?)<", "g");
+
     translateButton.addEventListener("click", async () => {
-        const inputLang = originElement.value.trim();
+        clearTranslations();
+        resetUserFeedback();
+
+        if(targetElement.value.trim() == "") return alert("target empty")
+        if(wordElement.value.trim() == "") return alert("word empty");
+
         const langsToSearch = targetElement.value.split(",").map(x=>x.trim())
         const w = wordElement.value.trim();
 
-        console.log(inputLang, langsToSearch, w)
+        const entry = await getWiktionaryEntry(w);
 
-        const originalResults = await getWiktionaryEntry(inputLang, w);
-        console.log(originalResults)
+        const results = {};
+        langsToSearch.forEach(lang => {
+            const regex = new RegExp(`\\|${lang}\\|(.*?)(\\|.*?)?\\}\\}`, "g")
+            results[lang] = [...entry.matchAll(regex)].map(m => m[1]);
+        });
+        
 
-        // console.log(inputLang, w)
+        const finalArrayResult = [];
 
-        // const results = await getWiktionaryEntry(inputLang, w);
-        // console.log(inputLang);
+        langsToSearch.forEach(lang => {
+            results[lang].forEach((entry, i) => {
+                let word = results[lang][i]
+                word = stripCyrillicAccents(word)
+                finalArrayResult.push({
+                    lang,
+                    word,
+                    IPA: null
+                })
+            })
+        })
+
+        const pages = [];
+        for (const ob of finalArrayResult) {
+            try {
+                incrementUserFeedback()
+                pages.push({ ...ob, page: await getWiktionaryHTMLPage(ob.lang, ob.word) });
+            } catch (e) {
+                console.error(ob, e);
+            }
+        }
+
+        pages.forEach(x => {
+            if (!x.page) return;
+
+            const matches = [...x.page.matchAll(IPARegex)]
+                .map(m => m[1])
+                .filter(s => s !== "");
+
+            if (matches.length) {
+                x.IPA = [...new Set(matches)].map(s => `[${s}]`)[0];
+            }
+        });
+
+        addTranslations(pages); 
+        userFeedbackElement.innerText = "Done"
     });
-
-    // function show_result(data, language) {
-    //     $.each(data.query.pages, function(page_id, page) {
-    //         if (page.iwlinks === undefined) {
-    //             $("#result ul").append('no results');
-    //             return false;
-    //         }
-    //         $.each(page.iwlinks, function(ordinal, translatedWord) {
-    //             let interwikiReturnString = translatedWord['*'];
-    //             interwikiReturnString = interwikiReturnString.replace('Special:Search/', '').replace('_', ' ');
-    //             $("#result ul").append('<li>' + language + ': ' + interwikiReturnString + '</li>');
-    //         })
-    //     })
-    // }
-
-    // function extractIPA(wikitext, lang) {
-    //     return [...wikitext.matchAll(
-    //         /\{\{IPA\|([^|}]+)\|([^}]+)\}\}/g
-    //     )]
-    //     .filter(match => match[1] === lang)
-    //     .map(match => match[2]);
-    // }
-
-    // async function searchForIpa(word, lang) {
-    //     const data = await $.ajax({
-    //         url: `https://${lang}.wiktionary.org/w/api.php`,
-    //         data: {
-    //             action: 'query',
-    //             prop: 'revisions',
-    //             rvprop: 'content',
-    //             rvslots: 'main',
-    //             titles: word,
-    //             format: 'json',
-    //             origin: '*'
-    //         },
-    //         dataType: 'json'
-    //     });
-
-    //     const page = Object.values(data.query.pages)[0];
-
-    //     if (page.missing || !page.revisions) {
-    //         return [];
-    //     }
-
-    //     const text = page.revisions[0].slots.main['*'];
-
-    //     console.log(text)
-
-    //     return extractIPA(text, lang);
-    // }
-
-    // $('form').submit(translate);
-
-    // async function translate(event) {
-    //     event.preventDefault();
-
-    //     const translations = {};
-
-    //     const languages = $('#target').val().split(',').map(x => x.trim());
-
-    //     await Promise.all(languages.map(async language => {
-    //         const data = await $.ajax({
-    //             url: `https://${$('#origin').val()}.wiktionary.org/w/api.php`,
-    //             data: {
-    //                 action: 'query',
-    //                 prop: 'iwlinks',
-    //                 format: 'json',
-    //                 iwlimit: 30,
-    //                 iwprefix: language,
-    //                 titles: $('#word').val(),
-    //                 origin: '*'
-    //             },
-    //             dataType: 'json'
-    //         });
-
-    //         const wordsToSearchIpa = Object.values(data.query.pages)[0].iwlinks ?? [];
-
-    //         translations[language] = await Promise.all(
-    //             wordsToSearchIpa.map(async x => {
-    //                 const lang = x.prefix;
-    //                 const word = x['*']
-    //                     .replace('Special:Search/', '')
-    //                     .replaceAll('_', ' ');
-
-    //                 const ipa = await searchForIpa(word, lang);
-
-    //                 return {
-    //                     word,
-    //                     ipa
-    //                 };
-    //             })
-    //         );
-
-    //         show_result(data, language);
-    //     }));
-
-    //     console.log(translations);
-
-    //     return false;
-    // }
 </script>
     </html>
 
